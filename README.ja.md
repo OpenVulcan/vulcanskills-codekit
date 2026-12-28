@@ -41,7 +41,7 @@ CodeKit は VulcanSkills のネイティブスキルです。作業ツリーを�
 
 ひとつの npm パッケージに 6 環境分のビルド済みファイルを収録し、使用中の環境の分だけを展開します。VulcanSkills は最低バージョンを満たし、このスキルのプロトコル、ドライバー、必要な機能を引き続きサポートしている必要があります。
 
-- npm · `@openvulcan/vulcanskills-codekit`
+- npm · `vulcanskills-codekit` · `@openvulcan/vulcanskills-codekit`
 - [VulcanSkills](vulcan-skill.json) · `>=0.1.0` · ネイティブプロトコル `>=1` (v1) · `codekit-v1`
 - [Windows arm64 / x64 · macOS arm64 / x64 · Linux arm64 / x64](scripts/targets.json)
 

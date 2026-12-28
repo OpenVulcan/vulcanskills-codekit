@@ -7,6 +7,7 @@ import targets from './targets.json' with { type: 'json' }
 import languages from '../languages.json' with { type: 'json' }
 
 export { pkg, manifest }
+export const packageNames = [pkg.name, '@openvulcan/' + pkg.name]
 export const { ripgrepVersion } = targets
 export const matrix = targets.targets.map(row => ({
   ...row,

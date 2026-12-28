@@ -41,7 +41,7 @@ CodeKit은 VulcanSkills에서 관리하는 네이티브 스킬입니다. 작업 
 
 npm 패키지 하나에 여섯 플랫폼의 사전 빌드 파일을 포함하고 현재 플랫폼만 압축 해제합니다. VulcanSkills는 최소 버전 요건을 충족하고 이 스킬이 쓰는 프로토콜, 드라이버 및 필수 기능을 지원해야 합니다.
 
-- npm · `@openvulcan/vulcanskills-codekit`
+- npm · `vulcanskills-codekit` · `@openvulcan/vulcanskills-codekit`
 - [VulcanSkills](vulcan-skill.json) · `>=0.1.0` · 네이티브 프로토콜 `>=1` (v1) · `codekit-v1`
 - [Windows arm64 / x64 · macOS arm64 / x64 · Linux arm64 / x64](scripts/targets.json)
 

@@ -174,7 +174,14 @@ jobs:
           fi
           test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$TAG" -q .sha)" = "$SOURCE"
       - name: Publish the verified archive
-        run: npm publish ./dist/*.tgz --access public --provenance --ignore-scripts
+        run: |
+          set -eu
+          for pin in dist/openvulcan.codekit.json dist/openvulcan.codekit.compat.json; do
+            archive=$(jq -er '.file' "$pin")
+            [[ $archive =~ ^(openvulcan-)?vulcanskills-codekit-[0-9]+\.[0-9]+\.[0-9]+\.tgz$ ]]
+            test "sha512-$(openssl dgst -sha512 -binary "dist/$archive" | openssl base64 -A)" = "$(jq -er '.integrity' "$pin")"
+            npm publish "./dist/$archive" --access public --provenance --ignore-scripts
+          done
       - name: Attach the offline archive and pin
         env:
           GH_TOKEN: ${{ github.token }}

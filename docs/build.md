@@ -32,6 +32,8 @@ On every target, copy that exact pair into `dist/` and run `node scripts/smoke.m
 
 ## Release controls
 
+Each build produces `vulcanskills-codekit` and the compatibility package `@openvulcan/vulcanskills-codekit` at one version. Both contain the same six native payloads. Each has its own SHA-512 pin, `openvulcan.codekit.json` or `openvulcan.codekit.compat.json`. Verify and publish each archive with its matching pin. Configure trusted publishing for both names.
+
 Always run **CodeKit → Run workflow** from the control branch `main`. Choose `source=main` for its dispatch commit or enter an existing release tag such as `v0.1.0`. The workflow resolves it once. Every build and smoke test checks out that commit. A tag fixes a version and does not trigger an upload.
 
 - **Publish off** (default) builds test artifacts on GitHub-hosted machines. Pull requests also use only GitHub-hosted machines.

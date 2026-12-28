@@ -61,19 +61,22 @@ async function select(env) {
   const notes = ['Source `' + commit + '` · ' + tag + (publish ? ' · release' : ' · build only'),
     ...rows.filter(row => row.target.startsWith('macos-')).map(row => row.target + ' → ' + row.runner)]
   if (publish) {
-    if (pkg.name !== '@openvulcan/vulcanskills-codekit') throw new Error('Unexpected npm package.')
+    if (pkg.name !== 'vulcanskills-codekit') throw new Error('Unexpected npm package.')
     const ref = 'refs/tags/' + tag
     const refs = git('ls-remote', remote, ref, ref + '^{}')
     if (refs && refs.split('\n').at(-1).split('\t')[0] !== commit) throw new Error('Release tag points to another commit.')
-    const response = await fetch('https://registry.npmjs.org/' + encodeURIComponent(pkg.name), { signal: AbortSignal.timeout(30000) })
-    if (response.status === 404) {
-      notes.push('First publication requires manual upload of the verified codekit-npm artifact. See docs/build.md.')
-    } else {
-      if (!response.ok) throw new Error('Unexpected registry status ' + response.status)
-      const metadata = await response.json()
-      if (metadata.name !== pkg.name || metadata.versions?.[pkg.version]) throw new Error('Unexpected package or version already published.')
+    output.registered = true
+    for (const name of [pkg.name, '@openvulcan/' + pkg.name]) {
+      const response = await fetch('https://registry.npmjs.org/' + encodeURIComponent(name), { signal: AbortSignal.timeout(30000) })
+      if (response.status === 404) {
+        notes.push('First publication requires manual upload of the verified codekit-npm artifact. See docs/build.md.')
+      } else {
+        if (!response.ok) throw new Error('Unexpected registry status ' + response.status)
+        const metadata = await response.json()
+        if (metadata.name !== name || metadata.versions?.[pkg.version]) throw new Error('Unexpected package or version already published.')
+      }
+      output.registered &&= response.ok
     }
-    output.registered = response.ok
   }
   for (const [k, v] of Object.entries(output)) appendFileSync(env.GITHUB_OUTPUT, k + '=' + v + '\n')
   appendFileSync(env.GITHUB_STEP_SUMMARY, notes.join('\n\n') + '\n')

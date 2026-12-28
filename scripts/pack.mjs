@@ -3,7 +3,7 @@ import { execSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { copyFileSync, cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
-import { checkSources, compatibility, digest, json, manifest, npmReadme, pkg, resourceIndex } from './contract.mjs'
+import { checkSources, compatibility, digest, json, manifest, npmReadme, packageNames, pkg, resourceIndex } from './contract.mjs'
 
 checkSources()
 const { scripts, devDependencies, private: sourceOnly, ...metadata } = pkg
@@ -25,30 +25,34 @@ try {
   for (const file of readdirSync('.').filter(file => /^README(?:\.[\w-]+)?\.md$/.test(file))) {
     writeFileSync(path.join(stage, file), npmReadme(readFileSync(file, 'utf8')))
   }
-  writeFileSync(path.join(stage, 'package.json'), json({ ...metadata, vulcanSkills }))
   mkdirSync(path.join(stage, 'native'))
   for (const target of manifest.platforms) copy('native/' + target + '.tgz')
   writeFileSync(path.join(stage, 'native/index.json'), json(index))
-  const [packed] = JSON.parse(execSync('npm pack --json --ignore-scripts', { cwd: stage, encoding: 'utf8' }))
-  const names = new Set(packed.files.map(item => item.path))
-  for (const file of ['assets/skill.png', 'native/index.json', 'vulcan-skill.json', 'SKILL.md', 'src/worker.mjs', 'src/platform.mjs',
-    'src/search.mjs', 'src/patch.mjs', 'languages.json', ...manifest.platforms.map(key => 'native/' + key + '.tgz')]) {
-    assert(names.has(file), 'Missing npm resource: ' + file)
+  for (const name of packageNames) {
+    writeFileSync(path.join(stage, 'package.json'), json({ ...metadata, name, vulcanSkills }))
+    const [packed] = JSON.parse(execSync('npm pack --json --ignore-scripts', { cwd: stage, encoding: 'utf8' }))
+    assert.equal(packed.name, name)
+    assert.equal(packed.version, pkg.version)
+    const names = new Set(packed.files.map(item => item.path))
+    for (const file of ['assets/skill.png', 'native/index.json', 'vulcan-skill.json', 'SKILL.md', 'src/worker.mjs', 'src/platform.mjs',
+      'src/search.mjs', 'src/patch.mjs', 'languages.json', ...manifest.platforms.map(key => 'native/' + key + '.tgz')]) {
+      assert(names.has(file), 'Missing npm resource: ' + file)
+    }
+    assert(![...names].some(file => /(^|\/)(node_modules|target|codekit-ffi|scripts)\//.test(file)))
+    // Mirror the VulcanSkills package budget for both the archive and its outer tree.
+    // 与宿主归档和外层解包上限保持一致。
+    const maxBytes = 192 * 1024 * 1024
+    assert(Math.max(packed.size, packed.unpackedSize) <= maxBytes, 'Package exceeds the host extraction budget')
+    const archive = path.join(stage, packed.filename)
+    const integrity = 'sha512-' + createHash('sha512').update(readFileSync(archive)).digest('base64')
+    assert.equal(integrity, packed.integrity)
+    mkdirSync('dist', { recursive: true })
+    copyFileSync(archive, path.join('dist', packed.filename))
+    writeFileSync('dist/' + manifest.id + (name === pkg.name ? '' : '.compat') + '.json', json({
+      id: manifest.id, name, version: pkg.version, file: packed.filename, integrity, vulcanSkills,
+    }))
+    console.log(packed.filename, integrity)
   }
-  assert(![...names].some(file => /(^|\/)(node_modules|target|codekit-ffi|scripts)\//.test(file)))
-  // Mirror the VulcanSkills package budget for both the archive and its outer tree.
-  // 与宿主归档和外层解包上限保持一致。
-  const maxBytes = 192 * 1024 * 1024
-  assert(Math.max(packed.size, packed.unpackedSize) <= maxBytes, 'Package exceeds the host extraction budget')
-  const archive = path.join(stage, packed.filename)
-  const integrity = 'sha512-' + createHash('sha512').update(readFileSync(archive)).digest('base64')
-  assert.equal(integrity, packed.integrity)
-  mkdirSync('dist', { recursive: true })
-  copyFileSync(archive, path.join('dist', packed.filename))
-  writeFileSync('dist/' + manifest.id + '.json', json({
-    id: manifest.id, name: pkg.name, version: pkg.version, file: packed.filename, integrity, vulcanSkills,
-  }))
-  console.log(packed.filename, integrity)
 } finally {
   rmSync(stage, { recursive: true, force: true })
 }

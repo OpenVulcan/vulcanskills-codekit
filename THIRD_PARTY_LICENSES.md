@@ -14,12 +14,12 @@
 
 | License | Crates |
 | --- | ---: |
-| `Apache-2.0` | 122 |
+| `Apache-2.0` | 124 |
 | `BSD-2-Clause` | 1 |
 | `BSD-3-Clause` | 2 |
 | `BSL-1.0` | 1 |
 | `ISC` | 1 |
-| `MIT` | 172 |
+| `MIT` | 174 |
 | `MPL-2.0` | 1 |
 | `Unicode-3.0` | 1 |
 | `Unlicense` | 9 |
@@ -198,6 +198,8 @@
 | `windows-sys` | 0.61.2 | `MIT OR Apache-2.0` | `Apache-2.0`, `MIT` | registry+https://github.com/rust-lang/crates.io-index | https://github.com/microsoft/windows-rs |
 | `windows-targets` | 0.48.5 | `MIT OR Apache-2.0` | `Apache-2.0`, `MIT` | registry+https://github.com/rust-lang/crates.io-index | https://github.com/microsoft/windows-rs |
 | `windows-targets` | 0.52.6 | `MIT OR Apache-2.0` | `Apache-2.0`, `MIT` | registry+https://github.com/rust-lang/crates.io-index | https://github.com/microsoft/windows-rs |
+| `windows_aarch64_msvc` | 0.48.5 | `MIT OR Apache-2.0` | `Apache-2.0`, `MIT` | registry+https://github.com/rust-lang/crates.io-index | https://github.com/microsoft/windows-rs |
+| `windows_aarch64_msvc` | 0.52.6 | `MIT OR Apache-2.0` | `Apache-2.0`, `MIT` | registry+https://github.com/rust-lang/crates.io-index | https://github.com/microsoft/windows-rs |
 | `windows_x86_64_gnu` | 0.48.5 | `MIT OR Apache-2.0` | `Apache-2.0`, `MIT` | registry+https://github.com/rust-lang/crates.io-index | https://github.com/microsoft/windows-rs |
 | `windows_x86_64_gnu` | 0.52.6 | `MIT OR Apache-2.0` | `Apache-2.0`, `MIT` | registry+https://github.com/rust-lang/crates.io-index | https://github.com/microsoft/windows-rs |
 | `windows_x86_64_msvc` | 0.48.5 | `MIT OR Apache-2.0` | `Apache-2.0`, `MIT` | registry+https://github.com/rust-lang/crates.io-index | https://github.com/microsoft/windows-rs |

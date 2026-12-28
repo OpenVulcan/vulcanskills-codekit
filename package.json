@@ -1,6 +1,6 @@
 {
   "name": "@openvulcan/vulcanskills-codekit",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Navigate, search and edit live source trees with VulcanSkills and CodeKit.",
   "type": "module",
   "private": true,
@@ -20,12 +20,11 @@
     "rules/",
     "native/*.tgz",
     "native/index.json",
-    "CODEKIT_LICENSE",
-    "ADAPTER_LICENSE",
     "THIRD_PARTY*.md",
     "README.*.md",
     "docs/",
-    "assets/"
+    "assets/skill.png",
+    "assets/vulcan-logo.png"
   ],
   "publishConfig": {
     "access": "public"

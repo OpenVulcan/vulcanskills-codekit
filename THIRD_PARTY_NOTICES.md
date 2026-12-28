@@ -3,7 +3,6 @@
 本文件用于说明 `vulcanskills-codekit` skill 包及其 `codekit-ffi` 原生组件所依赖的第三方工具与 Rust 库许可证信息。
 
 分发范围包括 [清单](vulcan-skill.json)中的工具、[平台矩阵](scripts/targets.json)对应的原生资源及配套绑定。
-从原 Lua 技能迁入的 Rust 内核和语法规则保留 [CodeKit 许可证](CODEKIT_LICENSE)，DSH 适配代码保留[原始许可证](ADAPTER_LICENSE)。
 每个平台归档随附 ripgrep 的 COPYING、LICENSE-MIT、UNLICENSE 与 Koffi 的 LICENSE.txt。
 [Koffi](https://www.npmjs.com/package/koffi) 和对应平台的预编译绑定由 package-lock.json 固定。
 

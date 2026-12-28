@@ -21,7 +21,7 @@ const stage = mkdtempSync(path.resolve('.temp/npm-'))
 try {
   const copy = file => cpSync(file, path.join(stage, file), { recursive: true })
   for (const file of ['src', 'assets', 'rules', 'docs', 'vulcan-skill.json', 'languages.json', 'SKILL.md',
-    'LICENSE', 'ADAPTER_LICENSE', 'CODEKIT_LICENSE', 'THIRD_PARTY_NOTICES.md', 'THIRD_PARTY_LICENSES.md']) copy(file)
+    'LICENSE', 'THIRD_PARTY_NOTICES.md', 'THIRD_PARTY_LICENSES.md']) copy(file)
   for (const file of readdirSync('.').filter(file => /^README(?:\.[\w-]+)?\.md$/.test(file))) {
     writeFileSync(path.join(stage, file), npmReadme(readFileSync(file, 'utf8')))
   }
@@ -31,7 +31,7 @@ try {
   writeFileSync(path.join(stage, 'native/index.json'), json(index))
   const [packed] = JSON.parse(execSync('npm pack --json --ignore-scripts', { cwd: stage, encoding: 'utf8' }))
   const names = new Set(packed.files.map(item => item.path))
-  for (const file of ['native/index.json', 'vulcan-skill.json', 'SKILL.md', 'src/worker.mjs', 'src/platform.mjs',
+  for (const file of ['assets/skill.png', 'native/index.json', 'vulcan-skill.json', 'SKILL.md', 'src/worker.mjs', 'src/platform.mjs',
     'src/search.mjs', 'src/patch.mjs', 'languages.json', ...manifest.platforms.map(key => 'native/' + key + '.tgz')]) {
     assert(names.has(file), 'Missing npm resource: ' + file)
   }

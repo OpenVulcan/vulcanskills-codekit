@@ -1,10 +1,23 @@
 name: CodeKit
+run-name: ${{ inputs.publish && 'Publish' || 'Build' }} CodeKit · ${{ inputs.source || github.ref_name }}
 
 on:
   pull_request:
   workflow_dispatch:
-  push:
-    tags: ['v*']
+    inputs:
+      source:
+        description: Source to build (main or vX.Y.Z)
+        type: string
+        required: true
+        default: main
+      publish:
+        description: Publish this version to npm and GitHub Releases
+        type: boolean
+        default: false
+      hosted_macos:
+        description: Force GitHub-hosted macOS for this release
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -13,46 +26,39 @@ jobs:
   sources:
     runs-on: ubuntu-22.04
     outputs:
+      commit: ${{ steps.config.outputs.commit }}
+      tag: ${{ steps.config.outputs.tag }}
       matrix: ${{ steps.config.outputs.matrix }}
       registered: ${{ steps.config.outputs.registered }}
     steps:
       - uses: actions/checkout@v6
         with:
+          ref: ${{ github.event.pull_request.base.sha || github.sha }}
           persist-credentials: false
       - uses: actions/setup-node@v6
         with:
           node-version: 24
-      - run: npm test
       - id: config
-        run: |
-          node --input-type=module <<'NODE'
-          import { appendFileSync } from 'node:fs'
-          import { pkg, matrix } from './scripts/contract.mjs'
-          if (process.env.GITHUB_REF_TYPE === 'tag' && process.env.GITHUB_REF_NAME !== 'v' + pkg.version) {
-            throw new Error('Tag must match CodeKit package version')
-          }
-          if (process.env.GITHUB_EVENT_NAME === 'push' && process.env.GITHUB_REF_TYPE === 'tag') {
-            // npm requires an existing package before a trusted publisher can be linked.
-            // npm 首发必须先注册包名，后续版本才可通过可信发布自动上传。
-            const registry = 'https://registry.npmjs.org/' + encodeURIComponent(pkg.name)
-            const result = await fetch(registry, { signal: AbortSignal.timeout(30000) })
-            if (result.status === 404) {
-              const note = 'First publication: after all verify jobs pass, publish the codekit-npm artifact manually. See docs/build.md.'
-              console.log('::notice::' + note)
-              appendFileSync(process.env.GITHUB_STEP_SUMMARY, note + '\n')
-            } else if (!result.ok || (await result.json()).name !== pkg.name) {
-              throw new Error('Unexpected npm registry response: ' + result.status)
-            }
-            appendFileSync(process.env.GITHUB_OUTPUT, 'registered=' + result.ok + '\n')
-          }
-          appendFileSync(process.env.GITHUB_OUTPUT, 'matrix=' + JSON.stringify({ include: matrix }) + '\n')
-          NODE
+        env:
+          SOURCE: ${{ inputs.source }}
+          PUBLISH: ${{ inputs.publish }}
+          HOSTED_MACOS: ${{ inputs.hosted_macos }}
+          MACOS_LABELS: ${{ vars.CODEKIT_MACOS_RUNNERS }}
+          RUNNER_STATUS_TOKEN: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.publish && secrets.RUNNER_STATUS_TOKEN || '' }}
+        run: node scripts/release.mjs
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ steps.config.outputs.commit }}
+          persist-credentials: false
+      - run: npm test
 
   licenses:
+    needs: sources
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v6
         with:
+          ref: ${{ needs.sources.outputs.commit }}
           persist-credentials: false
       - run: cargo install cargo-deny --locked --version 0.20.2
       - run: cargo deny --config deny.toml --exclude-dev check licenses
@@ -76,6 +82,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
+          ref: ${{ needs.sources.outputs.commit }}
           persist-credentials: false
       - uses: actions/setup-node@v6
         with:
@@ -94,11 +101,12 @@ jobs:
           compression-level: 0
 
   package:
-    needs: [ffi, licenses]
+    needs: [sources, ffi, licenses]
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v6
         with:
+          ref: ${{ needs.sources.outputs.commit }}
           persist-credentials: false
       - uses: actions/setup-node@v6
         with:
@@ -126,6 +134,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
+          ref: ${{ needs.sources.outputs.commit }}
           persist-credentials: false
       - uses: actions/setup-node@v6
         with:
@@ -138,7 +147,7 @@ jobs:
       - run: node scripts/smoke.mjs "${{ matrix.target }}"
 
   publish:
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && needs.sources.outputs.registered == 'true'
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.publish && needs.sources.outputs.registered == 'true'
     needs: [sources, verify]
     runs-on: ubuntu-22.04
     environment: npm
@@ -153,9 +162,21 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: 24
+      - name: Check or create the version tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.sources.outputs.tag }}
+          SOURCE: ${{ needs.sources.outputs.commit }}
+        run: |
+          set -eu
+          if ! gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" --silent; then
+            gh api -X POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$TAG" -f sha="$SOURCE" --silent
+          fi
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$TAG" -q .sha)" = "$SOURCE"
       - name: Publish the verified archive
         run: npm publish ./dist/*.tgz --access public --provenance --ignore-scripts
       - name: Attach the offline archive and pin
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" dist/*.tgz dist/*.json --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes
+          TAG: ${{ needs.sources.outputs.tag }}
+        run: gh release create "$TAG" dist/*.tgz dist/*.json --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes

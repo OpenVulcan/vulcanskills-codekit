@@ -39,11 +39,11 @@ CodeKit 是由 VulcanSkills 管理的原生技能。它直接讀取工作樹，�
 
 ## 相容性
 
-一個 npm 套件包含五種平台的預先編譯資源，安裝時只解開目前平台的檔案。最低版本指 **原生通訊協定**。即使產品版本相同，主程式仍須能解析清單，並提供所需的驅動程式與功能。
+一個 npm 套件包含六種平台的預先編譯資源，安裝時只解開目前平台的檔案。主程式須符合 VulcanSkills 最低版本要求，且仍支援本技能使用的通訊協定、驅動程式與功能。
 
 - npm · `@openvulcan/vulcanskills-codekit`
-- [VulcanSkills](vulcan-skill.json) · `>=0.1.0 <0.2.0` · `codekit-v1`
-- [Windows x64 · macOS arm64 / x64 · Linux arm64 / x64](scripts/targets.json)
+- [VulcanSkills](vulcan-skill.json) · `>=0.1.0` · 原生通訊協定 `>=1` (v1) · `codekit-v1`
+- [Windows arm64 / x64 · macOS arm64 / x64 · Linux arm64 / x64](scripts/targets.json)
 
 ## 開發與建置
 

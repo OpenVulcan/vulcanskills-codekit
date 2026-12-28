@@ -5,7 +5,10 @@
   "description": "Navigate, search and edit live source trees with VulcanSkills and CodeKit.",
   "format": "openvulcan.native",
   "manifestVersion": "0.1.0",
-  "protocol": ">=0.1.0 <0.2.0",
+  "protocol": 1,
+  "engines": {
+    "vulcanSkills": ">=0.1.0"
+  },
   "driver": "codekit-v1",
   "requires": [
     "workspace",
@@ -14,6 +17,7 @@
   ],
   "platforms": [
     "windows-x64",
+    "windows-arm64",
     "macos-arm64",
     "macos-x64",
     "linux-arm64",

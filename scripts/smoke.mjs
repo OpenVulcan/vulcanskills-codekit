@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { platform } from '../src/platform.mjs'
-import { compatibility, digest, manifest, pkg } from './contract.mjs'
+import { compatibility, digest, manifest, pkg, ripgrepVersion } from './contract.mjs'
 
 // Exercise the exact final archive on the matching runner. Only CI-produced files enter this check.
 // 在对应平台检查最终归档，仅用于本次工作流自己生成的文件。
@@ -24,6 +24,8 @@ try {
   assert.deepEqual(json('package.json').vulcanSkills, pin.vulcanSkills)
   assert.deepEqual(json('vulcan-skill.json'), manifest)
   const index = json('native/index.json')
+  assert(manifest.platforms.includes(platform), 'Unexpected runner architecture')
+  assert.equal(process.argv[2] ?? platform, platform, 'Incorrect target for native check')
   const payload = path.join(root, 'native', platform + '.tgz')
   assert.equal(digest(readFileSync(payload)), index.platforms[platform])
   const native = path.join(root, 'native', platform)
@@ -34,6 +36,8 @@ try {
   assert.equal(info.target, platform)
   const rg = path.join(native, info.ripgrep)
   assert.equal(digest(readFileSync(rg)), info.rgHash)
+  assert.equal(info.ripgrepVersion, ripgrepVersion)
+  assert.equal(execFileSync(rg, ['--version'], { encoding: 'utf8' }).split(' ')[1], ripgrepVersion)
   execFileSync(rg, ['--pcre2-version'])
   const cwd = path.join(stage, 'workspace')
   mkdirSync(cwd)
@@ -48,7 +52,13 @@ try {
   const node = call('ast_detail', { path: 'sample.js' }).nodes.find(item => item.preview.includes('sample'))
   assert(node)
   assert.match(call('node_source', { path: 'sample.js', node: node.node }).source, /return true/)
-  console.log(platform, pkg.version, info.ffiVersion)
+  const search = { rg_pattern: '(?<=return )true', regex_engine: 'pcre2' }
+  const hits = execFileSync(rg, call('rg', search), { cwd })
+  const result = JSON.parse(execFileSync(process.execPath, [path.join(root, 'src/worker.mjs'), 'rg', '0'],
+    { cwd, input: hits, encoding: 'utf8' }))
+  assert(!result.error, result.error)
+  assert(result.value.items.some(hit => hit.path === 'sample.js' && hit.owner?.node === node.node))
+  console.log(platform, 'CodeKit', pkg.version, 'FFI', info.ffiVersion, 'ripgrep', ripgrepVersion, 'PCRE2 + AST OK')
 } finally {
   rmSync(stage, { recursive: true, force: true })
 }

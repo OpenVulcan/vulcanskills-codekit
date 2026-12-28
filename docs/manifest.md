@@ -8,13 +8,14 @@
 | --- | --- | --- |
 | `id`, `name`, `version` | Skill and npm package | The release version must match the package. Keep the ID stable across updates. |
 | `format`, `manifestVersion` | Skill and installed reader | Require an exact reader for the declared schema. Unknown fields are rejected. |
-| `protocol` | Skill | A bounded interval such as `>=0.1.0 <0.2.0`. The lower bound is inclusive. Multiple supported intervals may be joined by ` \|\| `. |
-| Implemented protocols | Host | Choose the highest explicitly implemented version inside the range. Reject an empty intersection, including when a newer host drops the last compatible version. |
+| `engines.vulcanSkills` | Skill | Inclusive minimum VulcanSkills version in the form `>=X.Y.Z`. No implicit upper bound. |
+| `protocol` | Skill | Positive integer identifying the wire protocol this package actually speaks. The current protocol is **1**. |
+| Supported protocols | Host | The host must implement this specific revision. A newer protocol may coexist with older ones or drop them. |
 | `driver`, `requires` | Host and skill | The catalog must authorize the driver. The driver must implement every required capability. |
 | `platforms` | Skill and catalog | The current OS and architecture must be approved and present in the resource index. |
 | `ffiVersion` | [Cargo package](../codekit-ffi/Cargo.toml) | Every bundled platform must agree. The library reports its version and its individual capability protocols when loaded. |
 
-The initial native protocol minimum is **0.1.0**. A host with only 0.0.9 is too old. A host with only 0.2.0 is outside the upper bound. A host with both 0.1.0 and 0.2.0 can select 0.1.0. The VulcanSkills product version alone is insufficient. Older Node.js and Python runners lack the native driver. The Rust ABI capability revisions are independent of these protocol versions.
+CodeKit requires VulcanSkills `>=0.1.0` and uses native protocol 1. A host at 0.2.0 that implements protocols 1 and 2 can still run it. A host that only implements protocol 2 cannot. A future protocol 2 skill declares its own minimum VulcanSkills version, independently of the protocol number. A compatible product version alone does not supply missing drivers or capabilities. The manifest reader and Rust ABI revisions are separate contracts.
 
 ## Registration and invocation
 

@@ -39,11 +39,11 @@ CodeKit is a native skill for VulcanSkills. It reads the current working tree, i
 
 ## Compatibility
 
-One npm archive includes five prebuilt targets. The host extracts only the current platform. The minimum applies to the **native protocol**. A matching product version alone does not establish support. The host also checks the manifest, driver and required capabilities.
+A single npm package contains six prebuilt targets. Only the current platform is extracted. VulcanSkills must meet the version requirement and still support this skill’s native protocol, driver and capabilities.
 
 - npm · `@openvulcan/vulcanskills-codekit`
-- [VulcanSkills](vulcan-skill.json) · `>=0.1.0 <0.2.0` · `codekit-v1`
-- [Windows x64 · macOS arm64 / x64 · Linux arm64 / x64](scripts/targets.json)
+- [VulcanSkills](vulcan-skill.json) · `>=0.1.0` · Native protocol `>=1` (v1) · `codekit-v1`
+- [Windows arm64 / x64 · macOS arm64 / x64 · Linux arm64 / x64](scripts/targets.json)
 
 ## Development
 

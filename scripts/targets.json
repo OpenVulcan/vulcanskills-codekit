@@ -1,37 +1,42 @@
-[
-  {
-    "target": "windows-x64",
-    "runner": "windows-2025",
-    "rust": "x86_64-pc-windows-msvc",
-    "archive": "ripgrep-14.1.1-x86_64-pc-windows-msvc.zip",
-    "sha256": "d0f534024c42afd6cb4d38907c25cd2b249b79bbe6cc1dbee8e3e37c2b6e25a1"
-  },
-  {
-    "target": "macos-arm64",
-    "runner": "macos-15",
-    "rust": "aarch64-apple-darwin",
-    "archive": "ripgrep-14.1.1-aarch64-apple-darwin.tar.gz",
-    "sha256": "24ad76777745fbff131c8fbc466742b011f925bfa4fffa2ded6def23b5b937be"
-  },
-  {
-    "target": "macos-x64",
-    "runner": "macos-15-intel",
-    "rust": "x86_64-apple-darwin",
-    "archive": "ripgrep-14.1.1-x86_64-apple-darwin.tar.gz",
-    "sha256": "fc87e78f7cb3fea12d69072e7ef3b21509754717b746368fd40d88963630e2b3"
-  },
-  {
-    "target": "linux-arm64",
-    "runner": "ubuntu-24.04-arm",
-    "rust": "aarch64-unknown-linux-gnu",
-    "archive": "ripgrep-14.1.1-aarch64-unknown-linux-gnu.tar.gz",
-    "sha256": "c827481c4ff4ea10c9dc7a4022c8de5db34a5737cb74484d62eb94a95841ab2f"
-  },
-  {
-    "target": "linux-x64",
-    "runner": "ubuntu-22.04",
-    "rust": "x86_64-unknown-linux-gnu",
-    "archive": "ripgrep-14.1.1-x86_64-unknown-linux-musl.tar.gz",
-    "sha256": "4cf9f2741e6c465ffdb7c26f38056a59e2a2544b51f7cc128ef28337eeae4d8e"
-  }
-]
+{
+  "ripgrepVersion": "16.0.0",
+  "targets": [
+    {
+      "target": "windows-x64",
+      "runner": "windows-2025",
+      "rust": "x86_64-pc-windows-msvc",
+      "sha256": "f418ae83e63046a94a7b5f3a44bf3a169f66e689164856ecee02547131c73931"
+    },
+    {
+      "target": "windows-arm64",
+      "runner": "windows-11-arm",
+      "rust": "aarch64-pc-windows-msvc",
+      "sha256": "3302ede09745d33ca2b287bf3c6434c54cb35c3b408a7d3a265939961add5a1a"
+    },
+    {
+      "target": "macos-arm64",
+      "runner": "macos-15",
+      "rust": "aarch64-apple-darwin",
+      "sha256": "5a145656d5067144001bfce6648767fd3254599aa736f1ffdb7fb907760b8ca1"
+    },
+    {
+      "target": "macos-x64",
+      "runner": "macos-15-intel",
+      "rust": "x86_64-apple-darwin",
+      "sha256": "aa9183b0e0bfac03c5818895ad18b75001c402d230063898abfe5a58cd413caa"
+    },
+    {
+      "target": "linux-arm64",
+      "runner": "ubuntu-24.04-arm",
+      "rust": "aarch64-unknown-linux-gnu",
+      "sha256": "0b0bddcfaf42be1f3c56bf929d70defd1a2d96f2577aecbd7029a3734ddb4740"
+    },
+    {
+      "target": "linux-x64",
+      "runner": "ubuntu-22.04",
+      "rust": "x86_64-unknown-linux-gnu",
+      "rgTarget": "x86_64-unknown-linux-musl",
+      "sha256": "54268ab4643c00a290a29b0086066d64b3f56236dd805ec64629a86f9bd29fd0"
+    }
+  ]
+}

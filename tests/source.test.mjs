@@ -16,6 +16,7 @@ test('manifest, platform matrix, language rules and dependency locks agree', () 
   const header = compatibility(manifest)
   assert.equal(header.id, manifest.id)
   assert.equal(header.protocol, manifest.protocol)
+  assert.deepEqual(header.engines, manifest.engines)
   assert(!Object.hasOwn(header, 'tools'))
   assert(!Object.hasOwn(header, 'registration'))
 })
@@ -45,7 +46,8 @@ test('localized READMEs link to each other and describe the declared tools and p
       if (!match[1].startsWith('https://')) assert(existsSync(match[1]), name + ' → ' + match[1])
     }
     for (const tool of manifest.tools) assert(page.includes('`' + tool.id + '`'), name + ' → ' + tool.id)
-    assert(page.includes(manifest.protocol), name)
+    assert(page.includes('`>=' + manifest.protocol + '`'), name)
+    assert(page.includes(manifest.engines.vulcanSkills), name)
     assert(page.includes(pkg.name), name)
     assert(page.includes('/' + manifest.registration.name), name)
   }

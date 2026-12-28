@@ -3,10 +3,17 @@ import { createHash } from 'node:crypto'
 import { readFileSync, readdirSync } from 'node:fs'
 import pkg from '../package.json' with { type: 'json' }
 import manifest from '../vulcan-skill.json' with { type: 'json' }
-import matrix from './targets.json' with { type: 'json' }
+import targets from './targets.json' with { type: 'json' }
 import languages from '../languages.json' with { type: 'json' }
 
-export { pkg, manifest, matrix }
+export { pkg, manifest }
+export const { ripgrepVersion } = targets
+export const matrix = targets.targets.map(row => ({
+  ...row,
+  arch: row.target.split('-').at(-1),
+  archive: 'ripgrep-' + ripgrepVersion + '-' + (row.rgTarget ?? row.rust)
+    + (row.target.startsWith('windows-') ? '.zip' : '.tar.gz'),
+}))
 export const digest = bytes => createHash('sha256').update(bytes).digest('hex')
 export const json = value => JSON.stringify(value, null, 2) + '\n'
 const cargo = readFileSync(new URL('../codekit-ffi/Cargo.toml', import.meta.url), 'utf8')
@@ -14,8 +21,8 @@ export const ffiVersion = /^version = "([0-9]+\.[0-9]+\.[0-9]+)"$/m.exec(cargo)?
 
 // Registry metadata is a projection, never an independently maintained compatibility declaration.
 // npm 元数据从清单提取，避免维护第二份兼容规则。
-export function compatibility({ id, format, manifestVersion, protocol, driver, requires, platforms }) {
-  return { id, format, manifestVersion, protocol, driver, requires, platforms }
+export function compatibility({ id, format, manifestVersion, protocol, engines, driver, requires, platforms }) {
+  return { id, format, manifestVersion, protocol, engines, driver, requires, platforms }
 }
 
 export function npmReadme(text) {
@@ -40,7 +47,8 @@ export function checkSources() {
   assert(manifest.requires.includes('workspace'))
   assert(manifest.requires.includes('guarded-patch'))
   assert(manifest.requires.includes('search'))
-  assert.match(manifest.protocol, /^>=\d+\.\d+\.\d+ <\d+\.\d+\.\d+(?: \|\| >=\d+\.\d+\.\d+ <\d+\.\d+\.\d+)*$/)
+  assert(Number.isSafeInteger(manifest.protocol) && manifest.protocol > 0)
+  assert.match(manifest.engines.vulcanSkills, /^>=(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)$/)
   assert.equal(new Set(manifest.platforms).size, manifest.platforms.length)
   assert.deepEqual(matrix.map(row => row.target).sort(), [...manifest.platforms].sort())
   for (const { target, rust, archive, sha256 } of matrix) {

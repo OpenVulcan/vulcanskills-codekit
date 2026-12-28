@@ -45,6 +45,7 @@ jobs:
       - run: python3 scripts/generate_cargo_deny_notices.py --check
 
   ffi:
+    name: ffi (${{ matrix.target }})
     needs: sources
     strategy:
       fail-fast: false
@@ -64,12 +65,13 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: 24
+          architecture: ${{ matrix.arch }}
       - run: npm ci --ignore-scripts --include=optional --no-audit
       - run: rustup target add "$RUST_TARGET"
       - run: cargo test --locked --release --manifest-path codekit-ffi/Cargo.toml --target "$RUST_TARGET"
       - run: cargo build --locked --release --manifest-path codekit-ffi/Cargo.toml --target "$RUST_TARGET"
       - run: node scripts/prepare-target.mjs "$PLATFORM"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: ffi-${{ matrix.target }}
           path: native/
@@ -86,13 +88,13 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: 24
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: ffi-*
           path: native/
           merge-multiple: true
       - run: npm run pack:all
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: codekit-npm
           path: dist/
@@ -100,6 +102,7 @@ jobs:
           compression-level: 0
 
   verify:
+    name: verify (${{ matrix.target }})
     needs: [sources, package]
     strategy:
       fail-fast: false
@@ -112,11 +115,12 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: 24
-      - uses: actions/download-artifact@v4
+          architecture: ${{ matrix.arch }}
+      - uses: actions/download-artifact@v8
         with:
           name: codekit-npm
           path: dist/
-      - run: node scripts/smoke.mjs
+      - run: node scripts/smoke.mjs "${{ matrix.target }}"
 
   publish:
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
@@ -127,7 +131,7 @@ jobs:
       id-token: write
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: codekit-npm
           path: dist/

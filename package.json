@@ -1,0 +1,41 @@
+{
+  "name": "@openvulcan/vulcanskills-codekit",
+  "version": "0.1.0",
+  "description": "Navigate, search and edit live source trees with VulcanSkills and CodeKit.",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/OpenVulcan/vulcanskills-codekit.git"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "files": [
+    "vulcan-skill.json",
+    "SKILL.md",
+    "src/",
+    "languages.json",
+    "rules/",
+    "native/*.tgz",
+    "native/index.json",
+    "CODEKIT_LICENSE",
+    "ADAPTER_LICENSE",
+    "THIRD_PARTY*.md",
+    "README.*.md",
+    "docs/",
+    "assets/"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "test": "node --test",
+    "prepare:target": "node scripts/prepare-target.mjs",
+    "pack:all": "node scripts/pack.mjs"
+  },
+  "devDependencies": {
+    "koffi": "3.1.1"
+  }
+}

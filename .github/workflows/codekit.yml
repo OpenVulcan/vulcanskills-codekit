@@ -1,0 +1,142 @@
+name: CodeKit
+
+on:
+  pull_request:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  sources:
+    runs-on: ubuntu-22.04
+    outputs:
+      matrix: ${{ steps.config.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - run: npm test
+      - id: config
+        run: |
+          node --input-type=module <<'NODE'
+          import { appendFileSync } from 'node:fs'
+          import { pkg, matrix } from './scripts/contract.mjs'
+          if (process.env.GITHUB_REF_TYPE === 'tag' && process.env.GITHUB_REF_NAME !== 'v' + pkg.version) {
+            throw new Error('Tag must match CodeKit package version')
+          }
+          appendFileSync(process.env.GITHUB_OUTPUT, 'matrix=' + JSON.stringify({ include: matrix }) + '\n')
+          NODE
+
+  licenses:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: cargo install cargo-deny --locked --version 0.20.2
+      - run: cargo deny --config deny.toml --exclude-dev check licenses
+        working-directory: codekit-ffi
+      - run: python3 scripts/generate_cargo_deny_notices.py --check
+
+  ffi:
+    needs: sources
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.sources.outputs.matrix) }}
+    runs-on: ${{ matrix.runner }}
+    env:
+      CARGO_TARGET_DIR: ${{ github.workspace }}/codekit-ffi/target
+      RUST_TARGET: ${{ matrix.rust }}
+      PLATFORM: ${{ matrix.target }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts --include=optional --no-audit
+      - run: rustup target add "$RUST_TARGET"
+      - run: cargo test --locked --release --manifest-path codekit-ffi/Cargo.toml --target "$RUST_TARGET"
+      - run: cargo build --locked --release --manifest-path codekit-ffi/Cargo.toml --target "$RUST_TARGET"
+      - run: node scripts/prepare-target.mjs "$PLATFORM"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ffi-${{ matrix.target }}
+          path: native/
+          if-no-files-found: error
+          compression-level: 0
+
+  package:
+    needs: [ffi, licenses]
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: ffi-*
+          path: native/
+          merge-multiple: true
+      - run: npm run pack:all
+      - uses: actions/upload-artifact@v4
+        with:
+          name: codekit-npm
+          path: dist/
+          if-no-files-found: error
+          compression-level: 0
+
+  verify:
+    needs: [sources, package]
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.sources.outputs.matrix) }}
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v4
+        with:
+          name: codekit-npm
+          path: dist/
+      - run: node scripts/smoke.mjs
+
+  publish:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    needs: verify
+    runs-on: ubuntu-22.04
+    environment: npm
+    permissions:
+      id-token: write
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: codekit-npm
+          path: dist/
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - name: Publish the verified archive
+        run: npm publish dist/*.tgz --access public --provenance --ignore-scripts
+      - name: Attach the offline archive and pin
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/*.tgz dist/*.json --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes

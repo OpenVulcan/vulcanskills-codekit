@@ -1,0 +1,8 @@
+/codekit-ffi/target/
+/target/
+/node_modules/
+/.temp/
+/dist/
+/native/
+*.tgz
+.DS_Store

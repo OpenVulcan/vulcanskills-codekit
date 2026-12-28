@@ -32,4 +32,8 @@ On every target, copy that exact pair into `dist/` and run `node scripts/smoke.m
 
 ## Release controls
 
-Pull requests and manual runs only produce test artifacts. A push of a matching `v<package version>` tag can publish after all six smoke checks. Configure the GitHub `npm` environment and npm trusted publishing for this repository and `codekit.yml` first. The repository root is private to prevent accidentally publishing a source-only package. The release job publishes the verified tarball and attaches it and the offline pin to the GitHub release. A change in the FFI requires a new package version to redistribute the binaries. A documentation or adapter release can keep the existing FFI version.
+Pull requests and manual runs only produce test artifacts. Release tags use `v<package version>`. The repository root is private to prevent accidentally publishing a source-only package.
+
+For the first release, npm requires the package to exist before it can accept a [trusted publisher](https://docs.npmjs.com/cli/v11/commands/npm-trust/). When the registry returns 404 for the package, the tag workflow builds and verifies all six platforms and skips automated publication. Download the successful tag run's `codekit-npm` artifact into an empty directory. Check the archive against the SHA-512 integrity in `openvulcan.codekit.json`, publish that exact tarball with `npm publish ./<filename>.tgz --access public --ignore-scripts`, and verify the registry integrity. Attach that archive and the JSON file to the same tag's GitHub release.
+
+Before the next release, link this repository's `codekit.yml` workflow and GitHub `npm` environment to the package on npm. Subsequent matching tag pushes publish the verified tarball after all six smoke checks and attach it and the offline pin to the GitHub release. A change in the FFI requires a new package version to redistribute the binaries. A documentation or adapter release can keep the existing FFI version.

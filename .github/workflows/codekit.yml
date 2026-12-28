@@ -14,6 +14,7 @@ jobs:
     runs-on: ubuntu-22.04
     outputs:
       matrix: ${{ steps.config.outputs.matrix }}
+      registered: ${{ steps.config.outputs.registered }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -29,6 +30,20 @@ jobs:
           import { pkg, matrix } from './scripts/contract.mjs'
           if (process.env.GITHUB_REF_TYPE === 'tag' && process.env.GITHUB_REF_NAME !== 'v' + pkg.version) {
             throw new Error('Tag must match CodeKit package version')
+          }
+          if (process.env.GITHUB_EVENT_NAME === 'push' && process.env.GITHUB_REF_TYPE === 'tag') {
+            // npm requires an existing package before a trusted publisher can be linked.
+            // npm 首发必须先注册包名，后续版本才可通过可信发布自动上传。
+            const registry = 'https://registry.npmjs.org/' + encodeURIComponent(pkg.name)
+            const result = await fetch(registry, { signal: AbortSignal.timeout(30000) })
+            if (result.status === 404) {
+              const note = 'First publication: after all verify jobs pass, publish the codekit-npm artifact manually. See docs/build.md.'
+              console.log('::notice::' + note)
+              appendFileSync(process.env.GITHUB_STEP_SUMMARY, note + '\n')
+            } else if (!result.ok || (await result.json()).name !== pkg.name) {
+              throw new Error('Unexpected npm registry response: ' + result.status)
+            }
+            appendFileSync(process.env.GITHUB_OUTPUT, 'registered=' + result.ok + '\n')
           }
           appendFileSync(process.env.GITHUB_OUTPUT, 'matrix=' + JSON.stringify({ include: matrix }) + '\n')
           NODE
@@ -123,8 +138,8 @@ jobs:
       - run: node scripts/smoke.mjs "${{ matrix.target }}"
 
   publish:
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
-    needs: verify
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && needs.sources.outputs.registered == 'true'
+    needs: [sources, verify]
     runs-on: ubuntu-22.04
     environment: npm
     permissions:
@@ -139,7 +154,7 @@ jobs:
         with:
           node-version: 24
       - name: Publish the verified archive
-        run: npm publish dist/*.tgz --access public --provenance --ignore-scripts
+        run: npm publish ./dist/*.tgz --access public --provenance --ignore-scripts
       - name: Attach the offline archive and pin
         env:
           GH_TOKEN: ${{ github.token }}

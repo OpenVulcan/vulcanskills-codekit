@@ -22,8 +22,14 @@ try {
   const copy = file => cpSync(file, path.join(stage, file), { recursive: true })
   for (const file of ['src', 'assets', 'rules', 'docs', 'vulcan-skill.json', 'languages.json', 'SKILL.md',
     'LICENSE', 'THIRD_PARTY_NOTICES.md', 'THIRD_PARTY_LICENSES.md']) copy(file)
-  for (const file of readdirSync('.').filter(file => /^README(?:\.[\w-]+)?\.md$/.test(file))) {
-    writeFileSync(path.join(stage, file), npmReadme(readFileSync(file, 'utf8')))
+  // Keep a single root README so npm always selects the English homepage.
+  // npm 可能选中任意语言的 README，包根目录只保留英文首页。
+  const translations = readdirSync('.').filter(file => /^README\.[\w-]+\.md$/.test(file))
+  const readmes = path.join(stage, 'docs/readme')
+  mkdirSync(readmes, { recursive: true })
+  for (const file of ['README.md', ...translations]) {
+    const directory = file === 'README.md' ? stage : readmes
+    writeFileSync(path.join(directory, file), npmReadme(readFileSync(file, 'utf8')))
   }
   mkdirSync(path.join(stage, 'native'))
   for (const target of manifest.platforms) copy('native/' + target + '.tgz')
@@ -34,8 +40,10 @@ try {
     assert.equal(packed.name, name)
     assert.equal(packed.version, pkg.version)
     const names = new Set(packed.files.map(item => item.path))
+    assert.deepEqual([...names].filter(file => /^readme(?:\.[^/]+)?$/i.test(file)), ['README.md'])
     for (const file of ['assets/skill.png', 'native/index.json', 'vulcan-skill.json', 'SKILL.md', 'src/worker.mjs', 'src/platform.mjs',
-      'src/search.mjs', 'src/patch.mjs', 'languages.json', ...manifest.platforms.map(key => 'native/' + key + '.tgz')]) {
+      'src/search.mjs', 'src/patch.mjs', 'languages.json', ...manifest.platforms.map(key => 'native/' + key + '.tgz'),
+      ...translations.map(file => 'docs/readme/' + file)]) {
       assert(names.has(file), 'Missing npm resource: ' + file)
     }
     assert(![...names].some(file => /(^|\/)(node_modules|target|codekit-ffi|scripts)\//.test(file)))

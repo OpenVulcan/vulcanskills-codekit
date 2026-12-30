@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process'
 import { chmodSync, copyFileSync, cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { platform } from '../src/platform.mjs'
-import { checkSources, digest, ffiVersion, json, matrix, pkg, ripgrepVersion } from './contract.mjs'
+import { checkSources, digest, ffiVersion, json, matrix, nativeInputs, ripgrepVersion } from './contract.mjs'
 
 checkSources()
 const row = matrix.find(item => item.target === platform)
@@ -49,7 +49,7 @@ try {
   const output = path.resolve('native', platform + '.tgz')
   execFileSync(tar, ['-czf', output, '-C', stage, 'payload'], { env: { ...process.env, COPYFILE_DISABLE: '1' } })
   writeFileSync('native/' + platform + '.json', json({
-    target: platform, ffiVersion, packageVersion: pkg.version, sha256: digest(readFileSync(output)),
+    target: platform, ffiVersion, inputs: nativeInputs(), source: process.env.GITHUB_SHA, sha256: digest(readFileSync(output)),
   }))
 } finally {
   rmSync(stage, { recursive: true, force: true })

@@ -31,6 +31,8 @@
   "scripts": {
     "test": "node --test",
     "prepare:target": "node scripts/prepare-target.mjs",
+    "ffi:pull": "node scripts/native.mjs pull",
+    "ffi:restore": "node scripts/native.mjs restore",
     "pack:all": "node scripts/pack.mjs"
   },
   "devDependencies": {

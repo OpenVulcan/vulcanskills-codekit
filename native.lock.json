@@ -1,0 +1,12 @@
+{
+  "inputs": "a5935d5df5360d50ee8080e7cac1e08757916465804c36f7eee9fa1f90cd3a27",
+  "ffiVersion": "0.1.1",
+  "platforms": {
+    "windows-x64": "30d40892d095dea104c702959e51f437a6ed6fd1671860ec04e8ed2635be8d9a",
+    "windows-arm64": "bfd4857298a0908072d5b9f922a20e5375d47e2b7609b5ee78b199ccb3168fd2",
+    "macos-arm64": "f11910cce7f315f1de740b2d378bab45e28757b5a99b97f1056941c7c6bf5714",
+    "macos-x64": "9ae24aa438693b7b6b2f668f494fbfca3931aac5f17ca6b787fb6bfade09873d",
+    "linux-arm64": "01a59f9cfca718ca7f2a9095a523f2d55d39f3bdb63d9a02cc512dd104b57d1e",
+    "linux-x64": "8a4ca8eccca8c980958c63c49f6eeda8adf255fdc40a753939d8d410ef326ea8"
+  }
+}

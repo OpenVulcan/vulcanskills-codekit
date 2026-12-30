@@ -1,18 +1,48 @@
-# Building CodeKit
+# Building and releasing CodeKit
 
-Use Node.js 24 or later, npm, stable Rust, a native C/C++ toolchain and tar. Run commands from the repository root. The [target matrix](../scripts/targets.json) pins each Rust target, runner and ripgrep archive digest. The [workflow](../.github/workflows/codekit.yml) is the reference for runner setup.
+Maintainers assemble both npm packages, publish them, tag the commit and create the GitHub release locally. [CodeKit FFI](../.github/workflows/codekit.yml) only builds and checks native resources. It has read-only repository access. A push, tag or npm version change never starts a native build. Pull requests run source tests only.
 
-## Check sources
+Use Node.js 24 or later, npm and tar in the repository root. Pulling a new build also requires the GitHub CLI.
+
+## Reuse the current FFI
+
+For changes to the skill, JavaScript, rules or documentation, keep [native.lock.json](../native.lock.json) unchanged. It pins the FFI version, the native build inputs and the SHA-256 of each of the six target archives. The npm version is independent.
+
+If the cache in `native/` is missing or stale, restore it from the published package. Skip this step when the cache already matches.
 
 ```sh
-npm test
+npm run ffi:restore
+# Alternatively, restore from a local package containing the pinned resources.
+npm run ffi:restore -- /path/to/vulcanskills-codekit-X.Y.Z.tgz
 ```
 
-These checks use Node.js built-ins only. They do not load a library, compile Rust or create an archive.
+Restoration checks all six archives against the committed lock before changing the cache. It never updates the lock. If a new FFI has been built but has not shipped on npm yet, pull the matching Actions run instead.
 
-## Build one target
+## Build only when native resources change
 
-Run the following on a matching native machine. This example uses Linux x64.
+1. Commit and push the native changes to `main`. For Rust releases, update the FFI crate version and Cargo lock together. The [matrix](../scripts/targets.json) pins the ripgrep downloads. Changes to these archives, platform targets, the Koffi bindings or the native preparation script also affect the payload.
+2. Manually run **CodeKit FFI** on `main`. The selector compares the native inputs with the committed lock. Matching inputs skip the Rust, license and platform jobs. Changed inputs run the license check and six native builds. Each platform runs Rust tests and checks its library, ripgrep PCRE2 and AST operations before uploading its own `ffi-<target>` artifact.
+3. After a successful run, retrieve the six artifacts locally with the numeric run ID. Use the same native inputs as the build. Review and commit the updated lock alongside the release preparation.
+
+```sh
+gh workflow run codekit.yml --ref main
+gh run list --workflow codekit.yml --event workflow_dispatch
+# Replace RUN_ID with the completed build's numeric ID.
+npm run ffi:pull -- RUN_ID
+git diff -- native.lock.json
+```
+
+The pull validates the workflow, branch, commit, inputs, FFI version, target set and archive hashes. An incomplete or mixed set cannot replace the cache. Keep binaries out of Git. Retain the local archives until the npm and offline packages are available.
+
+### macOS runners
+
+Hosted runners are the default. To opt in to dedicated Macs, install the current [start hook](../scripts/mac-release-guard.sh) outside the checkout on each isolated runner. Set `ACTIONS_RUNNER_HOOK_JOB_STARTED` to that absolute path before starting the runner. Replace any older hook before selecting `local_macos`. Use dedicated directories without default labels.
+
+With `local_macos` selected, `CODEKIT_MACOS_RUNNERS` can list `codekit-vulcan-macos-arm64,codekit-vulcan-macos-x64`. If configured, the read-only `RUNNER_STATUS_TOKEN` supplies online labels instead. Missing labels or a failed status query select hosted runners.
+
+### Check one platform locally
+
+For troubleshooting, use stable Rust, a native C/C++ toolchain and the matching platform. This Linux x64 example builds one archive and a sidecar in `native/`. A single local build cannot update the release lock.
 
 ```sh
 npm ci --ignore-scripts --include=optional
@@ -20,30 +50,30 @@ rustup target add x86_64-unknown-linux-gnu
 cargo test --locked --release --manifest-path codekit-ffi/Cargo.toml --target x86_64-unknown-linux-gnu
 cargo build --locked --release --manifest-path codekit-ffi/Cargo.toml --target x86_64-unknown-linux-gnu
 npm run prepare:target -- linux-x64
+node scripts/smoke.mjs linux-x64 --native
 ```
 
-The preparation script checks the pinned download and adds ripgrep, its licenses, the Rust library and the matching Koffi binding. The matrix pins one ripgrep version across all targets. When updating it, refresh each SHA-256 against the matching upstream archive. Windows builds use the system tar.exe to read ZIP files. It writes `native/<target>.tgz` with a single `payload/` root and a JSON sidecar. Each runner must use the same revision. Installation never downloads a compiler or runs npm lifecycle hooks.
+## Assemble and publish locally
 
-## Combine and verify
+Update the skill version in `package.json`, `package-lock.json` and `vulcan-skill.json` together. Check the intended release commit, then run the following on the maintainer machine.
 
-Collect the six archive and sidecar pairs in `native/` on the packaging machine. Run `npm run pack:all`. Missing platforms, duplicate targets, inconsistent versions and checksum mismatches stop assembly. The output is a single npm tarball plus `dist/openvulcan.codekit.json`. Keep these two files together. For a local DSH test build, point `OV_SKILLS_DIR` at that directory before running the host's local packaging command.
+```sh
+npm test
+npm run pack:all
+node scripts/smoke.mjs
+```
 
-On every target, copy that exact pair into `dist/` and run `node scripts/smoke.mjs` in the same checkout. The check loads the packaged binding and library, verifies PCRE2, then maps a temporary repository and reads a JavaScript declaration. Use only artifacts from the trusted build job. DSH registration, sandbox policy and approval flows need a separate host integration test.
+Assembly verifies the staged native files against the lock. Smoke tests verify both SHA-512 pins, metadata and the packaged native runtime on the current platform. The primary package uses `dist/openvulcan.codekit.json` and the compatibility package uses `dist/openvulcan.codekit.compat.json`. For a local DSH test, point `OV_SKILLS_DIR` to the directory holding the archives and pins.
 
-## Release controls
+Only for an approved release, replace `X.Y.Z` below with the verified version. Push the release commit and matching tag, publish the two exact files and verify the registry integrity values against the pins. Attach only these four files to the release.
 
-Each build produces `vulcanskills-codekit` and the compatibility package `@openvulcan/vulcanskills-codekit` at one version. Both contain the same six native payloads. Each has its own SHA-512 pin, `openvulcan.codekit.json` or `openvulcan.codekit.compat.json`. Verify and publish each archive with its matching pin. Configure trusted publishing for both names.
-
-Always run **CodeKit → Run workflow** from the control branch `main`. Choose `source=main` for its dispatch commit or enter an existing release tag such as `v0.1.0`. The workflow resolves it once. Every build and smoke test checks out that commit. A tag fixes a version and does not trigger an upload.
-
-- **Publish off** (default) builds test artifacts on GitHub-hosted machines. Pull requests also use only GitHub-hosted machines.
-- **Publish on** authorizes an npm and GitHub release of the version in the selected source. A tag must match that version. If a release tag already points to another commit, the job stops. Use the existing tag as the source or bump the version on main. Published versions cannot be overwritten.
-- **Force GitHub-hosted macOS** skips the local Mac pools. This is also the recovery option if a Mac goes offline after dispatch.
-
-Only manual publication from `main` can route the macOS FFI and verification jobs to the matching Mac pools. The repository variable `CODEKIT_MACOS_RUNNERS` lists enabled labels separated by commas (`codekit-vulcan-macos-arm64,codekit-vulcan-macos-x64`). An empty list uses hosted machines. With an optional repository-scoped `RUNNER_STATUS_TOKEN` (Administration read-only), the selector uses online labels instead and falls back to hosted runners on API errors. Without this secret, keep the enabled list in sync with the machines. Selection happens once per run.
-
-Use dedicated runner directories with no default labels. Install [mac-release-guard.sh](../scripts/mac-release-guard.sh) outside the workspace on each Mac and set `ACTIONS_RUNNER_HOOK_JOB_STARTED` to its absolute path in the runner's `.env` before startup. This checks GitHub's event and manual publication input independently of the matrix. Keep the Mac isolated from external contributions. The npm job runs on GitHub-hosted Linux.
-
-For the first release, npm requires the package to exist before it can accept a [trusted publisher](https://docs.npmjs.com/cli/v11/commands/npm-trust/). On a registry 404, the workflow builds and verifies all six platforms and skips automatic upload. Download that run's `codekit-npm` artifact, verify SHA-512 against `openvulcan.codekit.json` and publish the exact file with `npm publish ./<filename>.tgz --access public --ignore-scripts`. Attach it and the JSON pin to a GitHub release at the verified commit.
-
-Before the next release, link this repository's `codekit.yml` workflow and GitHub `npm` environment to the package on npm. A change in the FFI requires a new package version to redistribute the binaries. A documentation or adapter release can keep the existing FFI version.
+```sh
+git push origin main
+git tag vX.Y.Z
+git push origin vX.Y.Z
+npm publish ./dist/vulcanskills-codekit-X.Y.Z.tgz --access public --ignore-scripts
+npm publish ./dist/openvulcan-vulcanskills-codekit-X.Y.Z.tgz --access public --ignore-scripts
+npm view vulcanskills-codekit@X.Y.Z dist.integrity
+npm view @openvulcan/vulcanskills-codekit@X.Y.Z dist.integrity
+gh release create vX.Y.Z --verify-tag --generate-notes dist/vulcanskills-codekit-X.Y.Z.tgz dist/openvulcan-vulcanskills-codekit-X.Y.Z.tgz dist/openvulcan.codekit.json dist/openvulcan.codekit.compat.json
+```

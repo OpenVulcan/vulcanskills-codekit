@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict'
-import { existsSync, readFileSync, readdirSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
 import { test } from 'node:test'
-import { checkSources, compatibility, ffiVersion, manifest, matrix, npmReadme, pkg, resourceIndex } from '../scripts/contract.mjs'
+import { checkSources, compatibility, ffiVersion, manifest, matrix, nativeInputs, npmReadme, pkg, resourceIndex } from '../scripts/contract.mjs'
 import lock from '../package-lock.json' with { type: 'json' }
 
 test('manifest, platform matrix, language rules and dependency locks agree', () => {
@@ -21,12 +23,32 @@ test('manifest, platform matrix, language rules and dependency locks agree', () 
   assert(!Object.hasOwn(header, 'registration'))
 })
 
+test('native cache survives package bumps and checkout line endings but tracks FFI and binding changes', t => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'codekit-inputs-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  mkdirSync(path.join(dir, 'codekit-ffi'))
+  mkdirSync(path.join(dir, 'scripts'))
+  writeFileSync(path.join(dir, 'scripts/prepare-target.mjs'), '')
+  const file = path.join(dir, 'codekit-ffi/lib.rs')
+  writeFileSync(file, 'fn example() {}\n')
+  const initial = nativeInputs(dir)
+  const packages = structuredClone(lock.packages)
+  packages[''].version = '9.8.7'
+  writeFileSync(file, 'fn example() {}\r\n')
+  assert.equal(nativeInputs(dir, packages), initial)
+  packages['node_modules/koffi'].integrity = 'changed'
+  assert.notEqual(nativeInputs(dir, packages), initial)
+  writeFileSync(file, 'fn changed() {}\n')
+  assert.notEqual(nativeInputs(dir), initial)
+})
+
 test('packaging fails closed for missing, duplicate or mixed native resources', () => {
-  const records = matrix.map(({ target }) => ({ target, ffiVersion, packageVersion: pkg.version, sha256: 'a'.repeat(64) }))
+  const inputs = nativeInputs()
+  const records = matrix.map(({ target }) => ({ target, ffiVersion, inputs, sha256: 'a'.repeat(64) }))
   assert.equal(resourceIndex(records).ffiVersion, ffiVersion)
   assert.throws(() => resourceIndex(records.slice(1)))
   assert.throws(() => resourceIndex(records.map(record => ({ ...record, target: records.at(-1).target }))))
-  for (const invalid of [{ ffiVersion: 'other' }, { packageVersion: 'other' }, { sha256: 'bad' }, { target: 'other' }]) {
+  for (const invalid of [{ ffiVersion: 'other' }, { inputs: 'other' }, { sha256: 'bad' }, { target: 'other' }]) {
     assert.throws(() => resourceIndex(records.map(record => ({ ...record, ...invalid }))))
   }
 })

@@ -1,21 +1,15 @@
 import assert from 'node:assert/strict'
 import { execSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { copyFileSync, cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
-import { checkSources, compatibility, digest, json, manifest, npmReadme, packageNames, pkg, resourceIndex } from './contract.mjs'
+import { checkSources, compatibility, digest, json, lockedIndex, manifest, npmReadme, packageNames, pkg } from './contract.mjs'
 
 checkSources()
 const { scripts, devDependencies, private: sourceOnly, ...metadata } = pkg
 assert.equal(sourceOnly, true, 'Only publish the assembled package')
 const vulcanSkills = compatibility(manifest)
-const records = manifest.platforms.map(target => {
-  const record = JSON.parse(readFileSync('native/' + target + '.json', 'utf8'))
-  assert.equal(record.target, target)
-  assert.equal(record.sha256, digest(readFileSync('native/' + target + '.tgz')), target + ' changed after build')
-  return record
-})
-const index = resourceIndex(records)
+const index = lockedIndex(JSON.parse(readFileSync('native.lock.json', 'utf8')))
 mkdirSync('.temp', { recursive: true })
 const stage = mkdtempSync(path.resolve('.temp/npm-'))
 try {
@@ -32,7 +26,13 @@ try {
     writeFileSync(path.join(directory, file), npmReadme(readFileSync(file, 'utf8')))
   }
   mkdirSync(path.join(stage, 'native'))
-  for (const target of manifest.platforms) copy('native/' + target + '.tgz')
+  for (const target of manifest.platforms) {
+    const file = 'native/' + target + '.tgz'
+    assert(existsSync(file), 'Missing ' + file + '. Run npm run ffi:restore or pull the matching FFI build.')
+    copy(file)
+    assert.equal(digest(readFileSync(path.join(stage, file))), index.platforms[target],
+      target + ' does not match native.lock.json. Run npm run ffi:restore.')
+  }
   writeFileSync(path.join(stage, 'native/index.json'), json(index))
   for (const name of packageNames) {
     writeFileSync(path.join(stage, 'package.json'), json({ ...metadata, name, vulcanSkills }))

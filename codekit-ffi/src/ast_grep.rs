@@ -93,6 +93,9 @@ struct MatchRecord {
     /// Matched tree-sitter node kind.
     /// 命中的 tree-sitter 节点类型。
     node_kind: String,
+    /// Includes both ERROR and missing tokens, scoped to the matched node.
+    /// 只检查命中子树内的 ERROR 节点和缺失符号。
+    has_syntax_error: bool,
     /// Rule message rendered with captured metavariables.
     /// 使用捕获元变量渲染后的规则消息。
     message: String,
@@ -398,6 +401,7 @@ fn build_match_record(
         text: text.clone(),
         lines: text,
         node_kind: node_match.kind().to_string(),
+        has_syntax_error: node_match.get_node().get_inner_node().has_error(),
         message: rule.get_message(node_match),
         metadata: metadata.clone(),
         meta_variables: build_meta_variables_record(node_match),
@@ -536,6 +540,28 @@ fn escape_json_string(value: &str) -> String {
 mod tests {
     use super::*;
     use std::io::Write;
+
+    #[test]
+    fn tracks_recoverable_errors_per_symbol() {
+        for body in ["const bad = ;", "return (1;"] {
+            let mut source = tempfile::NamedTempFile::new().unwrap();
+            writeln!(
+                source,
+                "function ok() {{ return 1; }}\nfunction broken() {{ {body} }}"
+            )
+            .unwrap();
+            let request = serde_json::json!({
+                "ruleYaml": "id: ts-function\nlanguage: TypeScript\nrule:\n  kind: function_declaration",
+                "files": [source.path().to_string_lossy()]
+            });
+            let response = execute_request(&request.to_string());
+            assert!(response.ok);
+            assert_eq!(response.matches.len(), 2);
+            for item in response.matches {
+                assert_eq!(item.has_syntax_error, item.text.contains("broken"));
+            }
+        }
+    }
 
     /// Verify that kind-based Lua rules return normalized matches.
     /// 验证基于 kind 的 Lua 规则会返回规范化命中。

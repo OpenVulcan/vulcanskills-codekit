@@ -41,6 +41,9 @@ function checkNodes(data, expected, RequestError) {
     const index = data.matches.findIndex(m => m.range.byteOffset.start === start && m.range.byteOffset.end === end &&
       m.metadata?.symbol_kind === kind)
     if (index < 0) throw new RequestError('Replacement must be one complete function or method of the same kind.')
+    if (data.matches[index].hasSyntaxError !== false) {
+      throw new RequestError('Cannot verify a syntax-clean replacement. Check missing tokens and syntax errors.')
+    }
     return { ...data.nodes[index], source: data.matches[index].text }
   })
 }

@@ -4,6 +4,7 @@ import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { platform } from './platform.mjs'
 import { search, searchPlan } from './search.mjs'
+import { readSources } from './source.mjs'
 import { preparePatch, verifyPatch } from './patch.mjs'
 
 const root = realpathSync(process.cwd())
@@ -148,15 +149,14 @@ async function inspect({ action, args }) {
   if (action === 'node_source') {
     if (args.nodes && (args.path || args.node)) throw new RequestError('Choose nodes or a single path and node.')
     const scans = new Map()
-    const nodes = (args.nodes ?? [args]).map(selection => {
+    return readSources(args, selection => {
       const file = target(selection.path, false)
       if (!scans.has(file)) scans.set(file, scan(file))
       const data = scans.get(file)
       const match = data.matches[data.nodes.findIndex(n => n.node === selection.node)]
       if (!match) throw new RequestError('Node missing or stale. Refresh ast_detail.')
       return { path: relative(file), node: selection.node, start: match.range.start.line + 1, end: match.range.end.line + 1, source: match.text }
-    })
-    return args.nodes ? { nodes } : nodes[0]
+    }, RequestError)
   }
   const paths = args.path.split(/\r?\n/)
   if (paths.length > 20) throw new RequestError('Select at most 20 files.')

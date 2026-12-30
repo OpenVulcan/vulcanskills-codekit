@@ -2,6 +2,12 @@ import { readFileSync, statSync } from 'node:fs'
 import path from 'node:path'
 import { StringDecoder } from 'node:string_decoder'
 
+export function utf8Window(bytes, start, end) {
+  while (start < end && (bytes[start] & 0xc0) === 0x80) start++
+  while (end > start && end < bytes.length && (bytes[end] & 0xc0) === 0x80) end--
+  return bytes.subarray(start, end)
+}
+
 // Use type filters, not positive globs that would override .gitignore.
 // 使用类型过滤，避免正向 glob 意外覆盖 .gitignore。
 function types(config, list, markdown) {
@@ -127,7 +133,7 @@ export async function search(action, offset, stream, kit) {
       const end = Math.min(bytes.length, sub.start + 360)
       const owner = symbols.find(n => n.start <= row.data.absolute_offset + sub.start && n.end >= row.data.absolute_offset + sub.end)
       if (!output.add({ path: name, line: number, startByte: sub.start, endByte: sub.end,
-        excerpt: bytes.subarray(start, end).toString('utf8').replace(/\r?\n$/, ''),
+        excerpt: utf8Window(bytes, start, end).toString('utf8').replace(/\r?\n$/, ''),
         truncated: start > 0 || end < bytes.length, owner: owner?.node ?? null })) return result()
     }
   }

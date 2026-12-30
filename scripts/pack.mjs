@@ -42,7 +42,7 @@ try {
     const names = new Set(packed.files.map(item => item.path))
     assert.deepEqual([...names].filter(file => /^readme(?:\.[^/]+)?$/i.test(file)), ['README.md'])
     for (const file of ['assets/skill.png', 'native/index.json', 'vulcan-skill.json', 'SKILL.md', 'src/worker.mjs', 'src/platform.mjs',
-      'src/search.mjs', 'src/patch.mjs', 'languages.json', ...manifest.platforms.map(key => 'native/' + key + '.tgz'),
+      'src/search.mjs', 'src/source.mjs', 'src/patch.mjs', 'languages.json', ...manifest.platforms.map(key => 'native/' + key + '.tgz'),
       ...translations.map(file => 'docs/readme/' + file)]) {
       assert(names.has(file), 'Missing npm resource: ' + file)
     }

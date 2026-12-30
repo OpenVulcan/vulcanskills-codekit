@@ -1,7 +1,7 @@
 {
   "id": "openvulcan.codekit",
   "name": "CodeKit",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "description": "Navigate, search and edit live source trees with VulcanSkills and CodeKit.",
   "format": "openvulcan.native",
   "manifestVersion": "0.1.0",
@@ -194,7 +194,7 @@
     },
     {
       "id": "node_source",
-      "description": "Read exact source for a path and node ID from ast_detail, or pass multiple pairs in nodes. Refresh IDs after edits.",
+      "description": "Read exact source for a path and node ID from ast_detail, or pass multiple pairs in nodes. Repeat with next as cursor until absent. Join source fragments by sourceOffset (UTF-8 bytes). Refresh IDs after edits.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -208,6 +208,11 @@
             "type": "string",
             "pattern": "^[a-f0-9]{64}$",
             "description": "Current node ID from ast_detail or rg."
+          },
+          "cursor": {
+            "type": "string",
+            "pattern": "^[0-9]{1,2}:[0-9]{1,7}$",
+            "description": "Continuation from next. Keep the same node selection."
           },
           "nodes": {
             "type": "array",

@@ -1,6 +1,6 @@
 {
   "name": "vulcanskills-codekit",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "description": "Navigate, search and edit live source trees with VulcanSkills and CodeKit.",
   "type": "module",
   "private": true,
